@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HSC &amp; BUET Weekly Study Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <!-- Toast Banner -->
+  <div id="toast" class="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-3 opacity-0 transition-opacity duration-200" aria-live="polite">
+    <div id="toastInner" class="max-w-sm rounded-2xl border border-slate-700 bg-slate-900/95 px-4 py-2 text-center text-xs font-medium text-slate-100 shadow-xl backdrop-blur"></div>
+  </div>
+
+  <!-- Lock Overlay / Section -->
+  <section id="lockScreen" aria-label="Password Unlock" class="flex min-h-screen items-center justify-center px-4 py-8">
+    <div class="w-full max-w-sm rounded-3xl border border-slate-800 bg-slate-900/95 p-5 shadow-2xl sm:p-6">
+      <div class="inline-flex items-center gap-2 rounded-full bg-sky-500/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-sky-300 ring-1 ring-inset ring-sky-500/30">
+        <span>Weekly Study Routine</span>
+      </div>
+
+      <h1 class="mt-3 text-xl font-extrabold tracking-tight text-white">Study Routine Lock</h1>
+      <p class="mt-1 text-xs leading-relaxed text-slate-400">
+        Enter your password to view your Sunday–Saturday HSC &amp; BUET routine.
+      </p>
+
+      <form id="login-form" class="mt-5 space-y-3.5" novalidate>
+        <div>
+          <label for="passcodeInput" class="block text-xs font-semibold text-slate-300">Password</label>
+          <input
+            id="passcodeInput"
+            name="password"
+            type="password"
+            autocomplete="off"
+            placeholder="Enter password"
+            class="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
+          />
+        </div>
+
+        <p id="unlockError" class="hidden rounded-xl border border-rose-500/30 bg-rose-950/60 px-3 py-2 text-xs font-medium text-rose-300" role="alert"></p>
+
+        <button
+          id="unlockBtn"
+          type="submit"
+          class="w-full rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-sky-500 active:scale-[0.99]"
+        >
+          Unlock
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Main Study Tracker View -->
+  <div id="app-screen" hidden style="display: none;" class="mx-auto max-w-5xl px-3 py-4 sm:px-6 sm:py-6">
+    <header class="rounded-3xl border border-slate-800 bg-slate-900/90 p-4 shadow-lg sm:p-6">
+      <div class="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center rounded-full bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300 ring-1 ring-inset ring-sky-500/30">
+              HSC &amp; BUET Routine
+            </span>
+            <span id="lockStatusBadge" class="inline-flex items-center rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300 ring-1 ring-inset ring-emerald-500/30">
+              Blocks Locked
+            </span>
+          </div>
+          <h1 class="mt-2 text-lg font-extrabold tracking-tight text-white sm:text-2xl">
+            Weekly Study Routine &amp; Hour Tracker
+          </h1>
+          <p class="mt-1 text-xs text-slate-400 sm:text-sm">
+            Sun–Sat routine with late-night blocks &amp; overnight wrap-around durations. Baseline totals stay anchored to the canonical routine.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Allow Block Edits Toggle -->
+          <label for="editModeToggle" class="flex cursor-pointer items-center gap-2 rounded-2xl border border-slate-700/80 bg-slate-800/70 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-800">
+            <span>Allow Block Edits</span>
+            <input id="editModeToggle" type="checkbox" class="sr-only" />
+            <span id="toggleTrack" class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-slate-700 transition-colors duration-200">
+              <span id="toggleThumb" class="inline-block h-3.5 w-3.5 translate-x-1 rounded-full bg-white shadow transition-transform duration-200"></span>
+            </span>
+          </label>
+
+          <!-- Day Selector -->
+          <div class="flex items-center gap-1 rounded-2xl border border-slate-700/80 bg-slate-800/70 px-2.5 py-2 text-xs">
+            <label for="daySimSelect" class="font-medium text-slate-400">Day:</label>
+            <select id="daySimSelect" class="bg-transparent font-semibold text-slate-100 focus:outline-none">
+              <option value="AUTO" class="bg-slate-900">Auto (Today)</option>
+              <option value="Sun" class="bg-slate-900">Sun</option>
+              <option value="Mon" class="bg-slate-900">Mon</option>
+              <option value="Tue" class="bg-slate-900">Tue</option>
+              <option value="Wed" class="bg-slate-900">Wed</option>
+              <option value="Thu" class="bg-slate-900">Thu</option>
+              <option value="Fri" class="bg-slate-900">Fri</option>
+              <option value="Sat" class="bg-slate-900">Sat</option>
+            </select>
+          </div>
+
+          <!-- Reset Checkboxes Button -->
+          <button
+            id="resetCheckboxesBtn"
+            type="button"
+            class="rounded-2xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25 active:scale-[0.98]"
+          >
+            Reset Checks
+          </button>
+
+          <!-- Lock Button -->
+          <button
+            id="lockAppBtn"
+            type="button"
+            class="rounded-2xl border border-amber-500/40 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25 active:scale-[0.98]"
+          >
+            Lock
+          </button>
+        </div>
+      </div>
+
+      <!-- Edit Mode Banner -->
+      <div id="editModeBanner" class="mt-3.5 hidden rounded-2xl border border-sky-500/30 bg-sky-950/50 px-3.5 py-2.5 text-xs text-sky-200">
+        <strong class="font-bold text-sky-100">Block Edits Unlocked:</strong> Click any block time, title, or subject label to edit text in memory. Target hours, subject totals, completed hours, and completion % remain anchored to the canonical routine.
+      </div>
+    </header>
+
+    <!-- Summary KPI Cards -->
+    <section aria-label="Progress Summary" class="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-4">
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-3 shadow sm:p-4">
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:text-[11px]">Weekly Done</p>
+        <p id="kpiWeeklyCompleted" class="mt-1 text-lg font-extrabold text-emerald-400 sm:text-2xl">0.00h</p>
+        <p id="kpiWeeklyRemaining" class="mt-0.5 text-[11px] text-slate-400">0.00h left of 0.00h</p>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-3 shadow sm:p-4">
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:text-[11px]">Completion</p>
+        <p id="kpiWeeklyPct" class="mt-1 text-lg font-extrabold text-sky-400 sm:text-2xl">0%</p>
+        <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+          <div id="kpiWeeklyBar" class="h-full rounded-full bg-sky-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-3 shadow sm:p-4">
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:text-[11px]">Today Hours</p>
+        <p id="kpiTodayCompleted" class="mt-1 text-lg font-extrabold text-amber-300 sm:text-2xl">0.00h</p>
+        <p id="kpiTodayRemaining" class="mt-0.5 text-[11px] text-slate-400">0.00h left today</p>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-3 shadow sm:p-4">
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:text-[11px]">Blocks Done</p>
+        <p id="kpiBlocksCount" class="mt-1 text-lg font-extrabold text-purple-300 sm:text-2xl">0 / 0</p>
+        <p class="mt-0.5 text-[11px] text-slate-400">trackable blocks</p>
+      </div>
+    </section>
+
+    <!-- Subject Hours Breakdown -->
+    <section aria-label="Subject Hours Breakdown" class="mt-4 rounded-3xl border border-slate-800 bg-slate-900/90 p-3.5 shadow sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 sm:text-sm">Canonical Subject Hours</h2>
+        <span class="text-[11px] text-slate-400">Done · Left · Target</span>
+      </div>
+      <div id="subjectBreakdownGrid" class="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"></div>
+    </section>
+
+    <!-- Day Navigation Tabs -->
+    <nav aria-label="Days of the week" class="mt-4 flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+      <div id="dayTabsContainer" class="flex items-center gap-1.5"></div>
+    </nav>
+
+    <!-- Active Day Schedule -->
+    <main id="scheduleContainer" class="mt-3 space-y-4"></main>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+    <div class="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
+      <h3 id="resetModalTitle" class="text-base font-bold text-white">Reset All Checkboxes?</h3>
+      <p class="mt-1.5 text-xs leading-relaxed text-slate-300">
+        This will uncheck every completed block in memory. Canonical baseline hours remain unchanged.
+      </p>
+      <div class="mt-4 flex justify-end gap-2">
+        <button id="cancelResetBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700">
+          Cancel
+        </button>
+        <button id="confirmResetBtn" type="button" class="rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-rose-500">
+          Yes, Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Direct in-memory password check (trimmed exact match)
+      const EXPECTED_PASSWORD = '12ndc34buet2026';
+
+      // Explicit in-memory state (never reset inside renderSchedule or other handlers)
+      let isUnlocked = false;
+      let completedMap = Object.create(null);
+      let allowEdits = false;
+      let displayOverrides = Object.create(null);
+      let simulatedDay = 'AUTO';
+      let toastTimer = null;
+
+      const DAYS_ORDER = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const DAY_FULL_NAMES = {
+        Sun: 'Sunday',
+        Mon: 'Monday',
+        Tue: 'Tuesday',
+        Wed: 'Wednesday',
+        Thu: 'Thursday',
+        Fri: 'Friday',
+        Sat: 'Saturday'
+      };
+
+      function getRealTodayKey() {
+        return DAYS_ORDER[new Date().getDay()];
+      }
+
+      let selectedDayTab = getRealTodayKey();
+
+      const SUBJECT_META = {
+        Chem: { label: 'Chemistry', barClass: 'bg-emerald-500', badgeClass: 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/30' },
+        Phy: { label: 'Physics', barClass: 'bg-sky-500', badgeClass: 'bg-sky-500/15 text-sky-300 ring-sky-500/30' },
+        Math: { label: 'Mathematics', barClass: 'bg-indigo-500', badgeClass: 'bg-indigo-500/15 text-indigo-300 ring-indigo-500/30' },
+        Bio: { label: 'Biology', barClass: 'bg-teal-500', badgeClass: 'bg-teal-500/15 text-teal-300 ring-teal-500/30' },
+        EngLang: { label: 'ICT / Bangla / English', barClass: 'bg-amber-500', badgeClass: 'bg-amber-500/15 text-amber-300 ring-amber-500/30' },
+        Exam: { label: 'Weekly Exam & Correction', barClass: 'bg-purple-500', badgeClass: 'bg-purple-500/15 text-purple-300 ring-purple-500/30' }
+      };
+
+      const SUBJECT_KEYS = ['Chem', 'Phy', 'Math', 'Bio', 'EngLang', 'Exam'];
+
+      function getRealTodayKey() {
+        return DAYS_ORDER[new Date().getDay()];
+      }
+
+      function getEffectiveTodayKey() {
+        if (simulatedDay && DAYS_ORDER.includes(simulatedDay)) {
+          return simulatedDay;
+        }
+        return getRealTodayKey();
+      }
+
+      /**
+       * Parses a 12-hour time string into minutes from 00:00 (12:00 AM).
+       */
+      function parseClockToMinutes(timeStr, fallbackMeridiem) {
+        const m = String(timeStr || '').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+        if (!m) return 0;
+        let hr = parseInt(m[1], 10);
+        const min = parseInt(m[2], 10);
+        const mer = (m[3] || fallbackMeridiem || 'PM').toUpperCase();
+        if (mer === 'AM') {
+          if (hr === 12) hr = 0;
+        } else if (mer === 'PM') {
+          if (hr !== 12) hr += 12;
+        }
+        return hr * 60 + min;
+      }
+
+      /**
+       * Computes duration in minutes, handling midnight wrap-around such as:
+       * - 11:00 PM to 12:45 AM = 105 mins (1.75h)
+       * - 11:00 PM to 11:45 PM = 45 mins (0.75h)
+       * - 11:45 PM to 12:45 AM = 60 mins (1.00h)
+       * - 11:00 PM to 12:00 AM = 60 mins (1.00h)
+       */
+      function calcDurationMins(startStr, endStr, fallbackStartMer, fallbackEndMer) {
+        const sMerMatch = String(startStr || '').match(/(AM|PM)$/i);
+        const eMerMatch = String(endStr || '').match(/(AM|PM)$/i);
+        const sMer = sMerMatch ? sMerMatch[1].toUpperCase() : (fallbackStartMer || 'PM');
+        const eMer = eMerMatch ? eMerMatch[1].toUpperCase() : (fallbackEndMer || 'PM');
+
+        const startMins = parseClockToMinutes(startStr, sMer);
+        let endMins = parseClockToMinutes(endStr, eMer);
+
+        if (endMins <= startMins) {
+          endMins += 24 * 60;
+        }
+        return endMins - startMins;
+      }
+
+      function createBlock(cfg) {
+        const durationMins = typeof cfg.durationMins === 'number'
+          ? cfg.durationMins
+          : calcDurationMins(cfg.start, cfg.end, cfg.startMer || 'PM', cfg.endMer || 'PM');
+
+        return Object.freeze({
+          id: cfg.id,
+          day: cfg.day,
+          category: cfg.category, // 'study' | 'fixed' | 'break'
+          timeLabel: cfg.timeLabel,
+          title: cfg.title,
+          subjectLabel: cfg.subjectLabel || '',
+          durationMins,
+          trackable: Boolean(cfg.trackable),
+          overnight: Boolean(cfg.overnight),
+          allocations: Object.freeze({ ...(cfg.allocations || {}) })
+        });
+      }
+
+      // Canonical Sunday–Saturday schedule
+      const CANONICAL_SCHEDULE = Object.freeze([
+        // SUNDAY
+        createBlock({
+          id: 'sun-1',
+          day: 'Sun',
+          category: 'study',
+          timeLabel: '4:30 PM–5:45 PM',
+          start: '4:30 PM',
+          end: '5:45 PM',
+          title: 'Chem theory',
+          subjectLabel: 'Chemistry',
+          trackable: true,
+          allocations: { Chem: 75 }
+        }),
+        createBlock({
+          id: 'sun-fixed-1',
+          day: 'Sun',
+          category: 'fixed',
+          timeLabel: '6:00 PM–7:30 PM',
+          title: 'English (Fixed)',
+          subjectLabel: 'Fixed · ICT/Bangla/English',
+          durationMins: 90,
+          trackable: false
+        }),
+        createBlock({
+          id: 'sun-2',
+          day: 'Sun',
+          category: 'study',
+          timeLabel: '7:45 PM–9:15 PM',
+          start: '7:45 PM',
+          end: '9:15 PM',
+          title: 'Math class',
+          subjectLabel: 'Mathematics',
+          trackable: true,
+          allocations: { Math: 90 }
+        }),
+        createBlock({
+          id: 'sun-3',
+          day: 'Sun',
+          category: 'study',
+          timeLabel: '9:15 PM–10:30 PM',
+          start: '9:15 PM',
+          end: '10:30 PM',
+          title: 'Math practice',
+          subjectLabel: 'Mathematics',
+          trackable: true,
+          allocations: { Math: 75 }
+        }),
+        createBlock({
+          id: 'sun-break-1',
+          day: 'Sun',
+          category: 'break',
+          timeLabel: '10:30 PM–11:00 PM',
+          title: 'Dinner',
+          subjectLabel: 'Meal Break',
+          durationMins: 30,
+          trackable: false
+        }),
+        createBlock({
+          id: 'sun-4',
+          day: 'Sun',
+          category: 'study',
+          timeLabel: '11:00 PM–12:45 AM',
+          start: '11:00 PM',
+          end: '12:45 AM',
+          title: 'Phy theory',
+          subjectLabel: 'Physics · Late Night Block',
+          trackable: true,
+          overnight: true,
+          allocations: { Phy: 105 }
+        }),
+
+        // MONDAY
+        createBlock({
+          id: 'mon-fixed-1',
+          day: 'Mon',
+          category: 'fixed',
+          timeLabel: '5:00 PM–6:30 PM',
+          title: 'Bio (Fixed)',
+          subjectLabel: 'Fixed · Biology',
+          durationMins: 90,
+          trackable: false
+        }),
+        createBlock({
+          id: 'mon-1',
+          day: 'Mon',
+          category: 'study',
+          timeLabel: '6:45 PM–7:15 PM',
+          start: '6:45 PM',
+          end: '7:15 PM',
+          title: 'Bio revision',
+          subjectLabel: 'Biology',
+          trackable: true,
+          allocations: { Bio: 30 }
+        }),
+        createBlock({
+          id: 'mon-2',
+          day: 'Mon',
+          category: 'study',
+          timeLabel: '7:15 PM–8:15 PM',
+          start: '7:15 PM',
+          end: '8:15 PM',
+          title: 'Phy recorded class',
+          subjectLabel: 'Physics',
+          trackable: true,
+          allocations: { Phy: 60 }
+        }),
+        createBlock({
+          id: 'mon-3',
+          day: 'Mon',
+          category: 'study',
+          timeLabel: '8:30 PM–10:00 PM',
+          start: '8:30 PM',
+          end: '10:00 PM',
+          title: 'Phy/Chem numericals',
+          subjectLabel: 'Physics & Chemistry (45m + 45m)',
+          trackable: true,
+          allocations: { Phy: 45, Chem: 45 }
+        }),
+        createBlock({
+          id: 'mon-4',
+          day: 'Mon',
+          category: 'study',
+          timeLabel: '10:00 PM–10:30 PM',
+          start: '10:00 PM',
+          end: '10:30 PM',
+          title: 'ICT/Bangla/English',
+          subjectLabel: 'ICT / Bangla / English',
+          trackable: true,
+          allocations: { EngLang: 30 }
+        }),
+        createBlock({
+          id: 'mon-break-1',
+          day: 'Mon',
+          category: 'break',
+          timeLabel: '10:30 PM–11:00 PM',
+          title: 'Dinner',
+          subjectLabel: 'Meal Break',
+          durationMins: 30,
+          trackable: false
+        }),
+        createBlock({
+          id: 'mon-5',
+          day: 'Mon',
+          category: 'study',
+          timeLabel: '11:00 PM–12:45 AM',
+          start: '11:00 PM',
+          end: '12:45 AM',
+          title: 'Chem theory',
+          subjectLabel: 'Chemistry · Late Night Block',
+          trackable: true,
+          overnight: true,
+          allocations: { Chem: 105 }
+        }),
+
+        // TUESDAY
+        createBlock({
+          id: 'tue-fixed-1',
+          day: 'Tue',
+          category: 'fixed',
+          timeLabel: 'College Hours',
+          title: 'College only (Fixed)',
+          subjectLabel: 'Fixed Commitment',
+          durationMins: 0,
+          trackable: false
+        }),
+        createBlock({
+          id: 'tue-1',
+          day: 'Tue',
+          category: 'study',
+          timeLabel: '4:30 PM–6:00 PM',
+          start: '4:30 PM',
+          end: '6:00 PM',
+          title: 'Math class',
+          subjectLabel: 'Mathematics',
+          trackable: true,
+          allocations: { Math: 90 }
+        }),
+        createBlock({
+          id: 'tue-2',
+          day: 'Tue',
+          category: 'study',
+          timeLabel: '6:15 PM–7:45 PM',
+          start: '6:15 PM',
+          end: '7:45 PM',
+          title: 'Math practice',
+          subjectLabel: 'Mathematics',
+          trackable: true,
+          allocations: { Math: 90 }
+        }),
+        createBlock({
+          id: 'tue-3',
+          day: 'Tue',
+          category: 'study',
+          timeLabel: '8:00 PM–8:45 PM',
+          start: '8:00 PM',
+          end: '8:45 PM',
+          title: 'Chem recorded class',
+          subjectLabel: 'Chemistry',
+          trackable: true,
+          allocations: { Chem: 45 }
+        }),
+        createBlock({
+          id: 'tue-4',
+          day: 'Tue',
+          category: 'study',
+          timeLabel: '9:00 PM–10:15 PM',
+          start: '9:00 PM',
+          end: '10:15 PM',
+          title: 'Phy numericals',
+          subjectLabel: 'Physics',
+          trackable: true,
+          allocations: { Phy: 75 }
+        }),
+        createBlock({
+          id: 'tue-break-1',
+          day: 'Tue',
+          category: 'break',
+          timeLabel: '10:30 PM–11:00 PM',
+          title: 'Dinner',
+          subjectLabel: 'Meal Break',
+          durationMins: 30,
+          trackable: false
+        }),
+        createBlock({
+          id: 'tue-5',
+          day: 'Tue',
+          category: 'study',
+          timeLabel: '11:00 PM–12:45 AM',
+          start: '11:00 PM',
+          end: '12:45 AM',
+          title: 'Bio + Chem theory (45 + 60)',
+          subjectLabel: 'Biology (45m) + Chemistry (60m) · Late Night',
+          trackable: true,
+          overnight: true,
+          allocations: { Bio: 45, Chem: 60 }
+        }),
+
+        // WEDNESDAY
+        createBlock({
+          id: 'wed-fixed-1',
+          day: 'Wed',
+          category: 'fixed',
+          timeLabel: '5:00 PM–6:30 PM',
+          title: 'Bio (Fixed)',
+          subjectLabel: 'Fixed · Biology',
+          durationMins: 90,
+          trackable: false
+        }),
+        createBlock({
+          id: 'wed-1',
+          day: 'Wed',
+          category: 'study',
+          timeLabel: '6:45 PM–7:15 PM',
+          start: '6:45 PM',
+          end: '7:15 PM',
+          title: 'Bio revision',
+          subjectLabel: 'Biology',
+          trackable: true,
+          allocations: { Bio: 30 }
+        }),
+        createBlock({
+          id: 'wed-2',
+          day: 'Wed',
+          category: 'study',
+          timeLabel: '7:15 PM–8:15 PM',
+          start: '7:15 PM',
+          end: '8:15 PM',
+          title: 'Phy recorded class',
+          subjectLabel: 'Physics',
+          trackable: true,
+          allocations: { Phy: 60 }
+        }),
+        createBlock({
+          id: 'wed-3',
+          day: 'Wed',
+          category: 'study',
+          timeLabel: '8:30 PM–10:00 PM',
+          start: '8:30 PM',
+          end: '10:00 PM',
+          title: 'Chem numericals',
+          subjectLabel: 'Chemistry',
+          trackable: true,
+          allocations: { Chem: 90 }
+        }),
+        createBlock({
+          id: 'wed-4',
+          day: 'Wed',
+          category: 'study',
+          timeLabel: '10:00 PM–10:30 PM',
+          start: '10:00 PM',
+          end: '10:30 PM',
+          title: 'ICT/Bangla/English',
+          subjectLabel: 'ICT / Bangla / English',
+          trackable: true,
+          allocations: { EngLang: 30 }
+        }),
+        createBlock({
+          id: 'wed-break-1',
+          day: 'Wed',
+          category: 'break',
+          timeLabel: '10:30 PM–11:00 PM',
+          title: 'Dinner',
+          subjectLabel: 'Meal Break',
+          durationMins: 30,
+          trackable: false
+        }),
+        createBlock({
+          id: 'wed-5',
+          day: 'Wed',
+          category: 'study',
+          timeLabel: '11:00 PM–12:45 AM',
+          start: '11:00 PM',
+          end: '12:45 AM',
+          title: 'Phy theory',
+          subjectLabel: 'Physics · Late Night Block',
+          trackable: true,
+          overnight: true,
+          allocations: { Phy: 105 }
+        }),
+
+        // THURSDAY
+        createBlock({
+          id: 'thu-fixed-1',
+          day: 'Thu',
+          category: 'fixed',
+          timeLabel: 'College Hours',
+          title: 'College only (Fixed)',
+          subjectLabel: 'Fixed Commitment',
+          durationMins: 0,
+          trackable: false
+        }),
+        createBlock({
+          id: 'thu-1',
+          day: 'Thu',
+          category: 'study',
+          timeLabel: '4:30 PM–6:00 PM',
+          start: '4:30 PM',
+          end: '6:00 PM',
+          title: 'Math class',
+          subjectLabel: 'Mathematics',
+          trackable: true,
+          allocations: { Math: 90 }
+        }),
+        createBlock({
+          id: 'thu-2',
+          day: 'Thu',
+          category: 'study',
+          timeLabel: '6:15 PM–7:00 PM',
+          start: '6:15 PM',
+          end: '7:00 PM',
+          title: 'Chem recorded class',
+          subjectLabel: 'Chemistry',
+          trackable: true,
+          allocations: { Chem: 45 }
+        }),
+        createBlock({
+          id: 'thu-3',
+          day: 'Thu',
+          category: 'study',
+          timeLabel: '7:15 PM–8:15 PM',
+          start: '7:15 PM',
+          end: '8:15 PM',
+          title: 'Phy theory',
+          subjectLabel: 'Physics',
+          trackable: true,
+          allocations: { Phy: 60 }
+        }),
+        createBlock({
+          id: 'thu-4',
+          day: 'Thu',
+          category: 'study',
+          timeLabel: '8:30 PM–10:00 PM',
+          start: '8:30 PM',
+          end: '10:00 PM',
+          title: 'Math practice',
+          subjectLabel: 'Mathematics',
+          trackable: true,
+          allocations: { Math: 90 }
+        }),
+        createBlock({
+          id: 'thu-break-1',
+          day: 'Thu',
+          category: 'break',
+          timeLabel: '10:30 PM–11:00 PM',
+          title: 'Dinner',
+          subjectLabel: 'Meal Break',
+          durationMins: 30,
+          trackable: false
+        }),
+        createBlock({
+          id: 'thu-5',
+          day: 'Thu',
+          category: 'study',
+          timeLabel: '11:00 PM–12:45 AM',
+          start: '11:00 PM',
+          end: '12:45 AM',
+          title: 'Bio theory',
+          subjectLabel: 'Biology · Late Night Block',
+          trackable: true,
+          overnight: true,
+          allocations: { Bio: 105 }
+        }),
+
+        // FRIDAY
+        createBlock({
+          id: 'fri-fixed-1',
+          day: 'Fri',
+          category: 'fixed',
+          timeLabel: '10:00 AM–11:45 AM',
+          title: 'Chem (Fixed)',
+          subjectLabel: 'Fixed · Chemistry',
+          durationMins: 105,
+          trackable: false
+        }),
+        createBlock({
+          id: 'fri-1',
+          day: 'Fri',
+          category: 'study',
+          timeLabel: '12:00 PM–12:40 PM',
+          start: '12:00 PM',
+          end: '12:40 PM',
+          title: 'Chem class revision',
+          subjectLabel: 'Chemistry',
+          trackable: true,
+          allocations: { Chem: 40 }
+        }),
+        createBlock({
+          id: 'fri-break-1',
+          day: 'Fri',
+          category: 'break',
+          timeLabel: '12:45 PM–1:45 PM',
+          title: 'Prayer',
+          subjectLabel: 'Prayer Break',
+          durationMins: 60,
+          trackable: false
+        }),
+        createBlock({
+          id: 'fri-fixed-2',
+          day: 'Fri',
+          category: 'fixed',
+          timeLabel: '3:00 PM–6:00 PM',
+          title: 'Eng + Phy (Fixed)',
+          subjectLabel: 'Fixed · English & Physics',
+          durationMins: 180,
+          trackable: false
+        }),
+        createBlock({
+          id: 'fri-2',
+          day: 'Fri',
+          category: 'study',
+          timeLabel: '6:45 PM–7:30 PM',
+          start: '6:45 PM',
+          end: '7:30 PM',
+          title: 'Phy class revision',
+          subjectLabel: 'Physics',
+          trackable: true,
+          allocations: { Phy: 45 }
+        }),
+        createBlock({
+          id: 'fri-3',
+          day: 'Fri',
+          category: 'study',
+          timeLabel: '7:30 PM–9:30 PM',
+          start: '7:30 PM',
+          end: '9:30 PM',
+          title: 'Weekly exam',
+          subjectLabel: 'Weekly Exam',
+          trackable: true,
+          allocations: { Exam: 120 }
+        }),
+        createBlock({
+          id: 'fri-4',
+          day: 'Fri',
+          category: 'study',
+          timeLabel: '9:45 PM–10:30 PM',
+          start: '9:45 PM',
+          end: '10:30 PM',
+          title: 'Bio theory',
+          subjectLabel: 'Biology',
+          trackable: true,
+          allocations: { Bio: 45 }
+        }),
+        createBlock({
+          id: 'fri-break-2',
+          day: 'Fri',
+          category: 'break',
+          timeLabel: '10:30 PM–11:00 PM',
+          title: 'Dinner',
+          subjectLabel: 'Meal Break',
+          durationMins: 30,
+          trackable: false
+        }),
+        createBlock({
+          id: 'fri-5',
+          day: 'Fri',
+          category: 'study',
+          timeLabel: '11:00 PM–12:00 AM',
+          start: '11:00 PM',
+          end: '12:00 AM',
+          title: 'Math practice',
+          subjectLabel: 'Mathematics · Late Night Block',
+          trackable: true,
+          overnight: true,
+          allocations: { Math: 60 }
+        }),
+
+        // SATURDAY
+        createBlock({
+          id: 'sat-fixed-1',
+          day: 'Sat',
+          category: 'fixed',
+          timeLabel: '10:00 AM–11:45 AM',
+          title: 'Chem (Fixed)',
+          subjectLabel: 'Fixed · Chemistry',
+          durationMins: 105,
+          trackable: false
+        }),
+        createBlock({
+          id: 'sat-1',
+          day: 'Sat',
+          category: 'study',
+          timeLabel: '12:15 PM–1:45 PM',
+          start: '12:15 PM',
+          end: '1:45 PM',
+          title: 'Math class',
+          subjectLabel: 'Mathematics',
+          trackable: true,
+          allocations: { Math: 90 }
+        }),
+        createBlock({
+          id: 'sat-2',
+          day: 'Sat',
+          category: 'study',
+          timeLabel: '3:15 PM–3:55 PM',
+          start: '3:15 PM',
+          end: '3:55 PM',
+          title: 'Chem revision',
+          subjectLabel: 'Chemistry',
+          trackable: true,
+          allocations: { Chem: 40 }
+        }),
+        createBlock({
+          id: 'sat-fixed-2',
+          day: 'Sat',
+          category: 'fixed',
+          timeLabel: '4:30 PM–6:00 PM',
+          title: 'Phy (Fixed)',
+          subjectLabel: 'Fixed · Physics',
+          durationMins: 90,
+          trackable: false
+        }),
+        createBlock({
+          id: 'sat-3',
+          day: 'Sat',
+          category: 'study',
+          timeLabel: '7:00 PM–8:00 PM',
+          start: '7:00 PM',
+          end: '8:00 PM',
+          title: 'Exam correction',
+          subjectLabel: 'Exam Correction',
+          trackable: true,
+          allocations: { Exam: 60 }
+        }),
+        createBlock({
+          id: 'sat-4',
+          day: 'Sat',
+          category: 'study',
+          timeLabel: '8:15 PM–9:15 PM',
+          start: '8:15 PM',
+          end: '9:15 PM',
+          title: 'Math practice',
+          subjectLabel: 'Mathematics',
+          trackable: true,
+          allocations: { Math: 60 }
+        }),
+        createBlock({
+          id: 'sat-5',
+          day: 'Sat',
+          category: 'study',
+          timeLabel: '9:30 PM–10:30 PM',
+          start: '9:30 PM',
+          end: '10:30 PM',
+          title: 'Phy/Chem numericals',
+          subjectLabel: 'Physics & Chemistry (30m + 30m)',
+          trackable: true,
+          allocations: { Phy: 30, Chem: 30 }
+        })
+      ]);
+
+      const canonicalById = new Map(CANONICAL_SCHEDULE.map((b) => [b.id, b]));
+
+      function showToast(msg, variant) {
+        const toast = document.getElementById('toast');
+        const inner = document.getElementById('toastInner');
+        if (!toast || !inner) return;
+        inner.textContent = msg;
+        inner.className = 'max-w-sm rounded-2xl border px-4 py-2 text-center text-xs font-medium shadow-xl backdrop-blur ';
+        if (variant === 'success') {
+          inner.className += 'border-emerald-500/40 bg-emerald-950/95 text-emerald-200';
+        } else {
+          inner.className += 'border-slate-700 bg-slate-900/95 text-slate-100';
+        }
+        toast.classList.remove('opacity-0');
+        toast.classList.add('opacity-100');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('opacity-100');
+          toast.classList.add('opacity-0');
+        }, 2200);
+      }
+
+      function formatHours(mins, decimals) {
+        return ((mins || 0) / 60).toFixed(decimals) + 'h';
+      }
+
+      function formatDurationBadge(mins) {
+        if (!mins) return 'Fixed';
+        if (mins % 60 === 0) return (mins / 60) + 'h';
+        if (mins > 60) {
+          return Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm';
+        }
+        return mins + 'm';
+      }
+
+      function getDisplayBlock(canonicalBlock) {
+        const ov = displayOverrides[canonicalBlock.id];
+        if (!ov) return canonicalBlock;
+        return {
+          ...canonicalBlock,
+          title: ov.title || canonicalBlock.title,
+          timeLabel: ov.timeLabel || canonicalBlock.timeLabel,
+          subjectLabel: ov.subjectLabel || canonicalBlock.subjectLabel
+        };
+      }
+
+      // Always computes baseline hours from CANONICAL_SCHEDULE
+      function computeCanonicalMetrics() {
+        const todayKey = getEffectiveTodayKey();
+        let weeklyTargetMins = 0;
+        let weeklyCompletedMins = 0;
+        let todayTargetMins = 0;
+        let todayCompletedMins = 0;
+        let trackableCount = 0;
+        let completedCount = 0;
+
+        const subjTotals = Object.create(null);
+        SUBJECT_KEYS.forEach((k) => {
+          subjTotals[k] = { targetMins: 0, completedMins: 0 };
+        });
+
+        for (let i = 0; i < CANONICAL_SCHEDULE.length; i++) {
+          const b = CANONICAL_SCHEDULE[i];
+          if (!b.trackable) continue;
+
+          trackableCount += 1;
+          const isDone = Boolean(completedMap[b.id]);
+          if (isDone) completedCount += 1;
+
+          weeklyTargetMins += b.durationMins;
+          if (isDone) weeklyCompletedMins += b.durationMins;
+
+          if (b.day === todayKey) {
+            todayTargetMins += b.durationMins;
+            if (isDone) todayCompletedMins += b.durationMins;
+          }
+
+          const entries = Object.entries(b.allocations);
+          for (let j = 0; j < entries.length; j++) {
+            const key = entries[j][0];
+            const mins = entries[j][1];
+            if (!subjTotals[key]) subjTotals[key] = { targetMins: 0, completedMins: 0 };
+            subjTotals[key].targetMins += mins;
+            if (isDone) subjTotals[key].completedMins += mins;
+          }
+        }
+
+        const weeklyRemainingMins = Math.max(0, weeklyTargetMins - weeklyCompletedMins);
+        const todayRemainingMins = Math.max(0, todayTargetMins - todayCompletedMins);
+        const weeklyPct = weeklyTargetMins > 0 ? Math.round((weeklyCompletedMins / weeklyTargetMins) * 100) : 0;
+
+        return {
+          todayKey,
+          weeklyTargetMins,
+          weeklyCompletedMins,
+          weeklyRemainingMins,
+          weeklyPct,
+          todayTargetMins,
+          todayCompletedMins,
+          todayRemainingMins,
+          trackableCount,
+          completedCount,
+          subjTotals
+        };
+      }
+
+      function renderSummaryMetrics() {
+        const m = computeCanonicalMetrics();
+
+        document.getElementById('kpiWeeklyCompleted').textContent = formatHours(m.weeklyCompletedMins, 2);
+        document.getElementById('kpiWeeklyRemaining').textContent =
+          formatHours(m.weeklyRemainingMins, 2) + ' left of ' + formatHours(m.weeklyTargetMins, 2);
+
+        document.getElementById('kpiWeeklyPct').textContent = m.weeklyPct + '%';
+        document.getElementById('kpiWeeklyBar').style.width = Math.min(100, Math.max(0, m.weeklyPct)) + '%';
+
+        document.getElementById('kpiTodayCompleted').textContent = formatHours(m.todayCompletedMins, 2);
+        document.getElementById('kpiTodayRemaining').textContent =
+          DAY_FULL_NAMES[m.todayKey] + ' · ' + formatHours(m.todayRemainingMins, 2) + ' left';
+
+        document.getElementById('kpiBlocksCount').textContent = m.completedCount + ' / ' + m.trackableCount;
+
+        const grid = document.getElementById('subjectBreakdownGrid');
+        grid.innerHTML = '';
+
+        for (let i = 0; i < SUBJECT_KEYS.length; i++) {
+          const key = SUBJECT_KEYS[i];
+          const meta = SUBJECT_META[key];
+          const st = m.subjTotals[key] || { targetMins: 0, completedMins: 0 };
+          const remMins = Math.max(0, st.targetMins - st.completedMins);
+          const pct = st.targetMins > 0 ? Math.round((st.completedMins / st.targetMins) * 100) : 0;
+
+          const card = document.createElement('div');
+          card.className = 'rounded-2xl border border-slate-800/90 bg-slate-950/70 p-3';
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 ring-inset ${meta.badgeClass}">
+                ${meta.label}
+              </span>
+              <span class="text-xs font-bold text-slate-200">
+                ${formatHours(st.completedMins, 1)} <span class="font-normal text-slate-400">/ ${formatHours(st.targetMins, 1)}</span>
+              </span>
+            </div>
+            <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+              <div class="h-full rounded-full transition-all duration-300 ${meta.barClass}" style="width: ${Math.min(100, Math.max(0, pct))}%"></div>
+            </div>
+            <div class="mt-1.5 flex items-center justify-between text-[11px] text-slate-400">
+              <span>${pct}% done</span>
+              <span>${formatHours(remMins, 1)} left</span>
+            </div>
+          `;
+          grid.appendChild(card);
+        }
+      }
+
+      function renderDayTabs() {
+        const container = document.getElementById('dayTabsContainer');
+        container.innerHTML = '';
+        const todayKey = getEffectiveTodayKey();
+
+        for (let i = 0; i < DAYS_ORDER.length; i++) {
+          const day = DAYS_ORDER[i];
+          const active = selectedDayTab === day;
+          const isToday = day === todayKey;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = [
+            'flex shrink-0 items-center gap-1.5 rounded-2xl px-3 py-2 text-xs font-bold transition',
+            active
+              ? 'bg-sky-600 text-white shadow-md shadow-sky-950/60'
+              : 'border border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-700 hover:bg-slate-800/80'
+          ].join(' ');
+
+          btn.innerHTML = `
+            <span>${day}</span>
+            ${isToday ? `<span class="rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${active ? 'bg-white/20 text-white' : 'bg-emerald-500/20 text-emerald-300'}">Today</span>` : ''}
+          `;
+
+          btn.addEventListener('click', () => {
+            selectedDayTab = day;
+            renderSchedule();
+          });
+
+          container.appendChild(btn);
+        }
+      }
+
+      function getCategoryBadge(category) {
+        if (category === 'study') {
+          return '<span class="rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-300 ring-1 ring-inset ring-sky-500/30">Study</span>';
+        }
+        if (category === 'fixed') {
+          return '<span class="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] font-bold text-indigo-300 ring-1 ring-inset ring-indigo-500/30">Fixed</span>';
+        }
+        return '<span class="rounded-full bg-slate-700/50 px-2 py-0.5 text-[10px] font-semibold text-slate-300 ring-1 ring-inset ring-slate-600/40">Break</span>';
+      }
+
+      function syncEditToggleVisuals() {
+        const toggle = document.getElementById('editModeToggle');
+        const track = document.getElementById('toggleTrack');
+        const thumb = document.getElementById('toggleThumb');
+        const banner = document.getElementById('editModeBanner');
+        const badge = document.getElementById('lockStatusBadge');
+
+        if (toggle) toggle.checked = allowEdits;
+        if (track) {
+          track.classList.toggle('bg-sky-600', allowEdits);
+          track.classList.toggle('bg-slate-700', !allowEdits);
+        }
+        if (thumb) {
+          thumb.classList.toggle('translate-x-4', allowEdits);
+          thumb.classList.toggle('translate-x-1', !allowEdits);
+        }
+        if (banner) {
+          banner.classList.toggle('hidden', !allowEdits);
+        }
+        if (badge) {
+          badge.textContent = allowEdits ? 'Edits Enabled' : 'Blocks Locked';
+        }
+      }
+
+      // Renders the schedule without ever mutating isUnlocked
+      function renderSchedule() {
+        if (!isUnlocked) return;
+
+        syncEditToggleVisuals();
+        renderSummaryMetrics();
+        renderDayTabs();
+
+        const container = document.getElementById('scheduleContainer');
+        container.innerHTML = '';
+
+        const day = selectedDayTab;
+        const todayKey = getEffectiveTodayKey();
+        const dayBlocks = CANONICAL_SCHEDULE.filter((b) => b.day === day);
+
+        let dayTargetMins = 0;
+        let dayDoneMins = 0;
+        for (let i = 0; i < dayBlocks.length; i++) {
+          const b = dayBlocks[i];
+          if (b.trackable) {
+            dayTargetMins += b.durationMins;
+            if (completedMap[b.id]) dayDoneMins += b.durationMins;
+          }
+        }
+        const dayRemMins = Math.max(0, dayTargetMins - dayDoneMins);
+
+        const section = document.createElement('section');
+        section.className = 'overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/90 shadow-md';
+
+        const header = document.createElement('div');
+        header.className = 'flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950/70 px-4 py-3';
+        header.innerHTML = `
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-extrabold text-white">${DAY_FULL_NAMES[day]}</h2>
+            ${day === todayKey ? '<span class="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300 ring-1 ring-inset ring-emerald-500/40">Today</span>' : ''}
+          </div>
+          <div class="text-xs font-semibold text-slate-300">
+            <span class="text-emerald-400">${formatHours(dayDoneMins, 2)} done</span>
+            <span class="text-slate-500">·</span>
+            <span class="text-slate-400">${formatHours(dayRemMins, 2)} left of ${formatHours(dayTargetMins, 2)}</span>
+          </div>
+        `;
+        section.appendChild(header);
+
+        const list = document.createElement('div');
+        list.className = 'divide-y divide-slate-800/80';
+
+        for (let i = 0; i < dayBlocks.length; i++) {
+          const canon = dayBlocks[i];
+          const disp = getDisplayBlock(canon);
+          const checked = Boolean(completedMap[canon.id]);
+          const editableAttr = allowEdits ? 'contenteditable="true"' : 'contenteditable="false"';
+          const editableCls = allowEdits
+            ? 'rounded-lg px-1.5 py-0.5 ring-1 ring-dashed ring-sky-400/60 bg-sky-950/30 focus:bg-sky-950/60 focus:outline-none focus:ring-2 focus:ring-sky-400'
+            : '';
+
+          const row = document.createElement('div');
+          row.className = [
+            'flex items-start gap-3 px-4 py-3 transition-colors',
+            checked && canon.trackable ? 'bg-emerald-950/20' : 'hover:bg-slate-800/30'
+          ].join(' ');
+
+          const checkControl = canon.trackable
+            ? `
+              <input
+                type="checkbox"
+                aria-label="Mark ${disp.title} completed"
+                data-block-id="${canon.id}"
+                ${checked ? 'checked' : ''}
+                class="block-checkbox mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded-md border-slate-600 bg-slate-800 text-emerald-500 focus:ring-2 focus:ring-emerald-400/50"
+              />
+            `
+            : `<span class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-slate-800 bg-slate-900 text-[10px] text-slate-500">—</span>`;
+
+          row.innerHTML = `
+            ${checkControl}
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span
+                  data-id="${canon.id}"
+                  data-field="timeLabel"
+                  ${editableAttr}
+                  class="editable-field text-xs font-bold text-sky-300 ${editableCls}"
+                >${disp.timeLabel}</span>
+                <span class="rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">
+                  ${formatDurationBadge(canon.durationMins)}
+                </span>
+                ${getCategoryBadge(canon.category)}
+                ${canon.overnight ? '<span class="rounded-full bg-violet-500/15 px-1.5 py-0.5 text-[10px] font-bold text-violet-300 ring-1 ring-inset ring-violet-500/30">Overnight</span>' : ''}
+              </div>
+
+              <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span
+                  data-id="${canon.id}"
+                  data-field="title"
+                  ${editableAttr}
+                  class="editable-field text-sm font-bold text-white ${checked && canon.trackable ? 'line-through text-slate-400' : ''} ${editableCls}"
+                >${disp.title}</span>
+                <span
+                  data-id="${canon.id}"
+                  data-field="subjectLabel"
+                  ${editableAttr}
+                  class="editable-field text-xs font-medium text-slate-400 ${editableCls}"
+                >${disp.subjectLabel ? '· ' + disp.subjectLabel : ''}</span>
+              </div>
+            </div>
+          `;
+
+          list.appendChild(row);
+        }
+
+        section.appendChild(list);
+        container.appendChild(section);
+
+        container.querySelectorAll('.block-checkbox').forEach((box) => {
+          box.addEventListener('change', (e) => {
+            const id = e.target.getAttribute('data-block-id');
+            if (!id) return;
+            completedMap[id] = Boolean(e.target.checked);
+            renderSchedule();
+          });
+        });
+
+        if (allowEdits) {
+          container.querySelectorAll('.editable-field').forEach((fieldEl) => {
+            fieldEl.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                fieldEl.blur();
+              }
+            });
+
+            fieldEl.addEventListener('blur', () => {
+              const id = fieldEl.getAttribute('data-id');
+              const field = fieldEl.getAttribute('data-field');
+              if (!id || !field) return;
+              const canon = canonicalById.get(id);
+              if (!canon) return;
+
+              let text = (fieldEl.textContent || '').trim();
+              if (field === 'subjectLabel' && text.indexOf('·') === 0) {
+                text = text.replace(/^·\s*/, '').trim();
+              }
+
+              if (!displayOverrides[id]) {
+                displayOverrides[id] = Object.create(null);
+              }
+
+              if (!text || text === canon[field]) {
+                delete displayOverrides[id][field];
+                if (Object.keys(displayOverrides[id]).length === 0) {
+                  delete displayOverrides[id];
+                }
+              } else {
+                displayOverrides[id][field] = text;
+              }
+
+              renderSchedule();
+            });
+          });
+        }
+      }
+
+      function showAppScreen() {
+        const lockScreen = document.getElementById('lockScreen');
+        const appScreen = document.getElementById('app-screen');
+        const errEl = document.getElementById('unlockError');
+
+        isUnlocked = true;
+        selectedDayTab = getEffectiveTodayKey();
+
+        if (errEl) {
+          errEl.textContent = '';
+          errEl.classList.add('hidden');
+        }
+
+        if (lockScreen) {
+          lockScreen.style.display = 'none';
+          lockScreen.setAttribute('hidden', '');
+        }
+        if (appScreen) {
+          appScreen.style.display = 'block';
+          appScreen.removeAttribute('hidden');
+        }
+
+        renderSchedule();
+      }
+
+      function showLockScreen() {
+        const lockScreen = document.getElementById('lockScreen');
+        const appScreen = document.getElementById('app-screen');
+        const input = document.getElementById('passcodeInput');
+
+        isUnlocked = false;
+        allowEdits = false;
+        completedMap = Object.create(null);
+        displayOverrides = Object.create(null);
+        simulatedDay = 'AUTO';
+        selectedDayTab = getRealTodayKey();
+
+        const simSelect = document.getElementById('daySimSelect');
+        if (simSelect) simSelect.value = 'AUTO';
+
+        if (appScreen) {
+          appScreen.style.display = 'none';
+          appScreen.setAttribute('hidden', '');
+        }
+        if (lockScreen) {
+          lockScreen.style.display = 'flex';
+          lockScreen.removeAttribute('hidden');
+        }
+        if (input) {
+          input.value = '';
+          setTimeout(() => input.focus(), 30);
+        }
+      }
+
+      function attemptUnlock(rawPassword) {
+        const trimmed = String(rawPassword || '').trim();
+        const errEl = document.getElementById('unlockError');
+        const input = document.getElementById('passcodeInput');
+
+        if (trimmed === EXPECTED_PASSWORD) {
+          if (input) input.value = '';
+          showAppScreen();
+          showToast('Unlocked ' + DAY_FULL_NAMES[selectedDayTab] + ' schedule.', 'success');
+        } else {
+          isUnlocked = false;
+          if (errEl) {
+            errEl.textContent = 'Incorrect password.';
+            errEl.classList.remove('hidden');
+          }
+          if (input) {
+            input.value = '';
+            input.focus();
+          }
+        }
+      }
+
+      function initApp() {
+        const form = document.getElementById('login-form');
+        const input = document.getElementById('passcodeInput');
+
+        if (form) {
+          form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            attemptUnlock(input ? input.value : '');
+          });
+        }
+
+        if (input) {
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              attemptUnlock(input.value);
+            }
+          });
+        }
+
+        const lockBtn = document.getElementById('lockAppBtn');
+        if (lockBtn) {
+          lockBtn.addEventListener('click', () => {
+            showLockScreen();
+            showToast('Routine locked.', 'info');
+          });
+        }
+
+        const editToggle = document.getElementById('editModeToggle');
+        if (editToggle) {
+          editToggle.addEventListener('change', (e) => {
+            allowEdits = Boolean(e.target.checked);
+            renderSchedule();
+            showToast(allowEdits ? 'Block edits unlocked.' : 'Blocks locked.', 'info');
+          });
+        }
+
+        const daySelect = document.getElementById('daySimSelect');
+        if (daySelect) {
+          daySelect.addEventListener('change', (e) => {
+            simulatedDay = e.target.value;
+            selectedDayTab = getEffectiveTodayKey();
+            renderSchedule();
+          });
+        }
+
+        const modal = document.getElementById('resetModal');
+        const resetBtn = document.getElementById('resetCheckboxesBtn');
+        const cancelReset = document.getElementById('cancelResetBtn');
+        const confirmReset = document.getElementById('confirmResetBtn');
+
+        if (resetBtn && modal) {
+          resetBtn.addEventListener('click', () => {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+          });
+        }
+
+        if (cancelReset && modal) {
+          cancelReset.addEventListener('click', () => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+          });
+        }
+
+        if (confirmReset && modal) {
+          confirmReset.addEventListener('click', () => {
+            completedMap = Object.create(null);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            renderSchedule();
+            showToast('Checkboxes reset.', 'success');
+          });
+        }
+      }
+
+      window.addEventListener('DOMContentLoaded', initApp);
+    })();
+  </script>
+</body>
+</html>
